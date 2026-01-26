@@ -1,0 +1,28 @@
+{
+  "MANNA": {
+    "Title": "Manna Pools",
+    "Pool": {
+      "Create": "Create Pool",
+      "Delete": "Delete Pool",
+      "Name": "Pool Name",
+      "Balance": "Balance",
+      "Members": "Members",
+      "Owner": "Owner",
+      "History": "History"
+    },
+    "Actions": {
+      "Add": "Add Manna",
+      "Spend": "Spend Manna",
+      "BuyLicense": "Buy License Level",
+      "AddMember": "Add Member",
+      "RemoveMember": "Remove Member"
+    },
+    "Notifications": {
+      "Added": "Added {amount} manna",
+      "Spent": "Spent {amount} manna",
+      "Insufficient": "Insufficient manna",
+      "LicensePurchased": "Purchased license level for 1,000 manna",
+      "NeedLicense": "Need 1,000 manna to buy a license level"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "Lancer-Manna-Foundry-Module-main",
+  "title": "LANCER Manna",
+  "description": "Manna currency system from The Long Rim. Track shared manna pools for pilots and characters.",
+  "version": "1.0.0",
+  "compatibility": {
+    "minimum": "11",
+    "verified": "12"
+  },
+  "authors": [
+    {
+      "name": "AshOfCreativity"
+    }
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "lancer",
+        "type": "system",
+        "compatibility": {
+          "minimum": "2.0.0"
+        }
+      }
+    ]
+  },
+  "esmodules": [
+    "scripts/main.mjs"
+  ],
+  "styles": [
+    "styles/manna.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "socket": true,
+  "url": "https://github.com/AshOfCreativity/Lancer-Manna-Foundry-Module",
+  "manifest": "https://raw.githubusercontent.com/AshOfCreativity/Lancer-Manna-Foundry-Module/main/module.json",
+  "download": "https://github.com/AshOfCreativity/Lancer-Manna-Foundry-Module/archive/refs/heads/main.zip"
+}

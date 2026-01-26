@@ -1,0 +1,79 @@
+<div class="manna-pools">
+  <header class="manna-header">
+    <h1><i class="fas fa-coins"></i> Manna Pools</h1>
+    <button type="button" class="create-pool">
+      <i class="fas fa-plus"></i> New Pool
+    </button>
+  </header>
+
+  <div class="pools-list">
+    {{#each pools}}
+      <div class="pool-card">
+        <div class="pool-header">
+          <h2>{{this.name}}</h2>
+          <span class="pool-balance">{{this.balance}} Manna</span>
+        </div>
+
+        <div class="pool-members">
+          <strong>Members:</strong>
+          <ul>
+            {{#each this.members}}
+              <li>
+                {{#with (lookup @root.actors @index)}}
+                  {{this}}
+                {{else}}
+                  {{this}}
+                {{/with}}
+                {{#unless (eq this ../owner)}}
+                  <button type="button" class="remove-member" data-pool-id="{{../id}}" data-actor-id="{{this}}" title="Remove">
+                    <i class="fas fa-times"></i>
+                  </button>
+                {{/unless}}
+              </li>
+            {{/each}}
+          </ul>
+          <button type="button" class="add-member" data-pool-id="{{this.id}}">
+            <i class="fas fa-user-plus"></i> Add Member
+          </button>
+        </div>
+
+        <div class="pool-actions">
+          <button type="button" class="add-manna" data-pool-id="{{this.id}}">
+            <i class="fas fa-plus"></i> Add Manna
+          </button>
+          <button type="button" class="spend-manna" data-pool-id="{{this.id}}">
+            <i class="fas fa-minus"></i> Spend
+          </button>
+          <button type="button" class="buy-license" data-pool-id="{{this.id}}" {{#if (lt this.balance 1000)}}disabled{{/if}}>
+            <i class="fas fa-level-up-alt"></i> Buy License (1000)
+          </button>
+        </div>
+
+        {{#if this.history.length}}
+          <details class="pool-history">
+            <summary>History</summary>
+            <ul>
+              {{#each this.history}}
+                <li class="{{this.type}}">
+                  <span class="amount">{{#if (eq this.type "earn")}}+{{else}}-{{/if}}{{this.amount}}</span>
+                  {{#if this.reason}}<span class="reason">{{this.reason}}</span>{{/if}}
+                  <span class="meta">{{this.by}}</span>
+                </li>
+              {{/each}}
+            </ul>
+          </details>
+        {{/if}}
+
+        {{#if @root.isGM}}
+          <button type="button" class="delete-pool" data-pool-id="{{this.id}}">
+            <i class="fas fa-trash"></i> Delete
+          </button>
+        {{/if}}
+      </div>
+    {{else}}
+      <div class="no-pools">
+        <p>No manna pools yet. Create one to get started.</p>
+      </div>
+    {{/each}}
+  </div>
+</div>
