@@ -4,6 +4,16 @@
  * Manna pool system from The Long Rim
  */
 
+import {
+  MANNA_SYSTEMS,
+  BASIC_COSTS,
+  ALTERNATE_COSTS,
+  MISSION_REWARDS,
+  SPEND_PRESETS,
+  calculateLL,
+  canPurchase
+} from './manna-costs.mjs';
+
 const MODULE_ID = "Lancer-Manna-Foundry-Module-main";
 
 const SETTINGS = {
@@ -188,7 +198,7 @@ class MannaPoolApp extends Application {
 
   async getData() {
     const pools = getPools();
-    const actors = game.actors.filter(a => a.type === "pilot" && (a.isOwner || game.user.isGM));
+    const actors = game.actors.filter(a => a.type === "pilot");
 
     // Enrich pools with actor names
     const enrichedPools = pools.map(pool => ({
@@ -218,12 +228,15 @@ class MannaPoolApp extends Application {
     html.find(".remove-member").click(this._onRemoveMember.bind(this));
     html.find(".delete-pool").click(this._onDeletePool.bind(this));
     html.find(".buy-license").click(this._onBuyLicense.bind(this));
+    html.find(".buy-license-rank").click(this._onBuyLicenseRank.bind(this));
+    html.find(".buy-talent").click(this._onBuyTalent.bind(this));
+    html.find(".buy-training").click(this._onBuyTraining.bind(this));
   }
 
   async _onCreatePool(event) {
     event.preventDefault();
 
-    const actors = game.actors.filter(a => a.type === "pilot" && a.isOwner);
+    const actors = game.actors.filter(a => a.type === "pilot");
     if (actors.length === 0) {
       ui.notifications.warn("You need a pilot to create a pool");
       return;
@@ -401,19 +414,90 @@ class MannaPoolApp extends Application {
     const poolId = event.currentTarget.dataset.poolId;
     const pool = getPool(poolId);
 
-    if (pool.balance < 1000) {
-      ui.notifications.error("Need 1,000 manna to buy a license level");
+    if (pool.balance < BASIC_COSTS.LICENSE_LEVEL) {
+      ui.notifications.error(`Need ${BASIC_COSTS.LICENSE_LEVEL} manna to buy a license level`);
       return;
     }
 
     const confirmed = await Dialog.confirm({
-      title: "Buy License Level",
-      content: "<p>Spend 1,000 manna to purchase a license level?</p>"
+      title: "Buy License Level (Basic System)",
+      content: `<p>Spend ${BASIC_COSTS.LICENSE_LEVEL} manna to purchase a full license level?</p>
+        <p class="notes">Grants: +1 License Rank, +1 Talent Rank, +1 Pilot Trigger (+2), +1 Mech Skill</p>`
     });
 
     if (confirmed) {
-      await spendManna(poolId, 1000, "License Level");
-      ui.notifications.info("Purchased license level for 1,000 manna");
+      await spendManna(poolId, BASIC_COSTS.LICENSE_LEVEL, "License Level (Basic)");
+      ui.notifications.info(`Purchased license level for ${BASIC_COSTS.LICENSE_LEVEL} manna`);
+      this.render(false);
+    }
+  }
+
+  async _onBuyLicenseRank(event) {
+    event.preventDefault();
+    const poolId = event.currentTarget.dataset.poolId;
+    const pool = getPool(poolId);
+    const cost = ALTERNATE_COSTS.LICENSE_RANK.cost;
+
+    if (pool.balance < cost) {
+      ui.notifications.error(`Need ${cost} manna to buy a license rank`);
+      return;
+    }
+
+    const confirmed = await Dialog.confirm({
+      title: "Buy License Rank (Alternate System)",
+      content: `<p>Spend ${cost} manna to purchase one rank of a mech license?</p>`
+    });
+
+    if (confirmed) {
+      await spendManna(poolId, cost, "License Rank");
+      ui.notifications.info(`Purchased license rank for ${cost} manna`);
+      this.render(false);
+    }
+  }
+
+  async _onBuyTalent(event) {
+    event.preventDefault();
+    const poolId = event.currentTarget.dataset.poolId;
+    const pool = getPool(poolId);
+    const cost = ALTERNATE_COSTS.TALENT_RANK.cost;
+
+    if (pool.balance < cost) {
+      ui.notifications.error(`Need ${cost} manna to buy a talent rank`);
+      return;
+    }
+
+    const confirmed = await Dialog.confirm({
+      title: "Buy Talent Rank (Alternate System)",
+      content: `<p>Spend ${cost} manna to purchase one rank of a talent?</p>`
+    });
+
+    if (confirmed) {
+      await spendManna(poolId, cost, "Talent Rank");
+      ui.notifications.info(`Purchased talent rank for ${cost} manna`);
+      this.render(false);
+    }
+  }
+
+  async _onBuyTraining(event) {
+    event.preventDefault();
+    const poolId = event.currentTarget.dataset.poolId;
+    const pool = getPool(poolId);
+    const cost = ALTERNATE_COSTS.TRAINING.cost;
+
+    if (pool.balance < cost) {
+      ui.notifications.error(`Need ${cost} manna to buy training`);
+      return;
+    }
+
+    const confirmed = await Dialog.confirm({
+      title: "Buy Training (Alternate System)",
+      content: `<p>Spend ${cost} manna on training?</p>
+        <p class="notes">Grants: +2 to a pilot trigger, +1 to a mech skill</p>`
+    });
+
+    if (confirmed) {
+      await spendManna(poolId, cost, "Training");
+      ui.notifications.info(`Purchased training for ${cost} manna`);
       this.render(false);
     }
   }
@@ -446,7 +530,17 @@ Hooks.once("init", () => {
     spendManna,
     addMember,
     removeMember,
-    deletePool
+    deletePool,
+    // Cost data from The Long Rim
+    costs: {
+      MANNA_SYSTEMS,
+      BASIC_COSTS,
+      ALTERNATE_COSTS,
+      MISSION_REWARDS,
+      SPEND_PRESETS,
+      calculateLL,
+      canPurchase
+    }
   };
 });
 
