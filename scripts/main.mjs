@@ -42,11 +42,40 @@ export function getPools() {
 }
 
 /**
- * Save all pools
+ * Save all pools.
+ * World-scoped settings can only be written by GM clients.
+ * If the current user is not a GM, proxy the save through the GM via socket.
  */
 async function savePools(pools) {
-  await game.settings.set(MODULE_ID, SETTINGS.pools, pools);
-  game.socket.emit(`module.${MODULE_ID}`, { type: "poolsUpdated" });
+  if (game.user.isGM) {
+    await game.settings.set(MODULE_ID, SETTINGS.pools, pools);
+    game.socket.emit(`module.${MODULE_ID}`, { type: "poolsUpdated" });
+  } else {
+    // Send save request to the GM client
+    return new Promise((resolve, reject) => {
+      const requestId = foundry.utils.randomID();
+      const timeout = setTimeout(() => {
+        game.socket.off(`module.${MODULE_ID}`);
+        reject(new Error("GM did not respond to save request"));
+      }, 5000);
+
+      // Listen for the GM's acknowledgement
+      const handler = (data) => {
+        if (data.type === "saveAck" && data.requestId === requestId) {
+          clearTimeout(timeout);
+          game.socket.off(`module.${MODULE_ID}`, handler);
+          resolve();
+        }
+      };
+      game.socket.on(`module.${MODULE_ID}`, handler);
+
+      game.socket.emit(`module.${MODULE_ID}`, {
+        type: "saveRequest",
+        requestId,
+        pools
+      });
+    });
+  }
 }
 
 /**
@@ -547,7 +576,26 @@ Hooks.once("init", () => {
 Hooks.once("ready", () => {
   console.log(`${MODULE_ID} | Ready`);
 
-  game.socket.on(`module.${MODULE_ID}`, (data) => {
+  game.socket.on(`module.${MODULE_ID}`, async (data) => {
+    // GM handles save requests from players
+    if (data.type === "saveRequest" && game.user.isGM) {
+      try {
+        await game.settings.set(MODULE_ID, SETTINGS.pools, data.pools);
+        // Acknowledge to the requesting player
+        game.socket.emit(`module.${MODULE_ID}`, {
+          type: "saveAck",
+          requestId: data.requestId
+        });
+        // Notify all clients to refresh
+        game.socket.emit(`module.${MODULE_ID}`, { type: "poolsUpdated" });
+        if (mannaApp?.rendered) mannaApp.render(false);
+      } catch (err) {
+        console.error(`${MODULE_ID} | Failed to save pools for player request`, err);
+      }
+      return;
+    }
+
+    // All clients refresh when pools are updated
     if (data.type === "poolsUpdated" && mannaApp?.rendered) {
       mannaApp.render(false);
     }
