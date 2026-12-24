@@ -213,6 +213,23 @@ export async function renamePool(poolId, newName) {
 // ========================================
 
 class MannaPoolApp extends Application {
+  constructor(options = {}) {
+    super(options);
+
+    // Pool list UX state (per-session; not persisted yet).
+    this.poolSearch = "";
+    this.poolSort = "name";        // "name" | "balance" | "owner"
+    this.poolViewMode = "flat";    // "flat" | "squad"
+    this.poolSquadFilter = "all";  // "all" | "<squadId>" | "unassigned"
+    this._collapsedSquads = new Set();
+    this._squadHookId = null;
+  }
+
+  /** Read Far Field's squads API if the module is installed; otherwise null. */
+  _getFarFieldSquadsApi() {
+    return game.modules.get("Far-Field-Foundry-Module-main")?.api?.squads ?? null;
+  }
+
   static get defaultOptions() {
     return foundry.utils.mergeObject(super.defaultOptions, {
       id: "lancer-manna-pools",
@@ -240,10 +257,79 @@ class MannaPoolApp extends Application {
       })
     }));
 
+    // --- Pool list toolbar: search / sort / squad view + filter ---
+    const squadsApi = this._getFarFieldSquadsApi();
+    const squads = squadsApi ? squadsApi.list() : [];
+    const ownerSquadId = pool => squadsApi ? (squadsApi.getActorSquadId(pool.owner) ?? null) : null;
+    const memberName = id => game.actors.get(id)?.name || "";
+
+    const q = this.poolSearch.trim().toLowerCase();
+    const matchesSearch = p =>
+      !q ||
+      (p.name || "").toLowerCase().includes(q) ||
+      (p.ownerName || "").toLowerCase().includes(q) ||
+      p.members.some(m => memberName(m).toLowerCase().includes(q));
+
+    let filtered = enrichedPools.filter(matchesSearch);
+    if (squadsApi && this.poolSquadFilter !== "all") {
+      if (this.poolSquadFilter === "unassigned") {
+        filtered = filtered.filter(p => !ownerSquadId(p));
+      } else {
+        filtered = filtered.filter(p => ownerSquadId(p) === this.poolSquadFilter);
+      }
+    }
+
+    const cmp = {
+      name:    (a, b) => (a.name || "").localeCompare(b.name || ""),
+      balance: (a, b) => (b.balance || 0) - (a.balance || 0),
+      owner:   (a, b) => (a.ownerName || "").localeCompare(b.ownerName || "")
+    }[this.poolSort] || ((a, b) => 0);
+    filtered.sort(cmp);
+
+    const toolbar = {
+      search: this.poolSearch,
+      squadsAvailable: squadsApi != null,
+      sortOptions: [
+        { value: "name",    label: "Name",    selected: this.poolSort === "name" },
+        { value: "balance", label: "Balance", selected: this.poolSort === "balance" },
+        { value: "owner",   label: "Owner",   selected: this.poolSort === "owner" }
+      ],
+      viewOptions: [
+        { value: "flat",  label: "Flat",     selected: this.poolViewMode === "flat" },
+        { value: "squad", label: "By squad", selected: this.poolViewMode === "squad" }
+      ],
+      squadFilterOptions: [
+        { value: "all",        label: "All squads", selected: this.poolSquadFilter === "all" },
+        { value: "unassigned", label: "Unassigned", selected: this.poolSquadFilter === "unassigned" },
+        ...(squadsApi ? squads.map(s => ({ value: s.id, label: s.name, selected: this.poolSquadFilter === s.id })) : [])
+      ]
+    };
+
+    // Grouped vs flat payload
+    let groups = null;
+    let unassigned = null;
+    let flat = filtered;
+    if (squadsApi && this.poolViewMode === "squad") {
+      const grouped = new Map(squads.map(s => [s.id, { squad: s, pools: [], collapsed: this._collapsedSquads.has(s.id) }]));
+      unassigned = [];
+      for (const p of filtered) {
+        const sid = ownerSquadId(p);
+        if (sid && grouped.has(sid)) grouped.get(sid).pools.push(p);
+        else unassigned.push(p);
+      }
+      groups = [...grouped.values()].filter(g => g.pools.length > 0);
+      flat = null;
+    }
+
     return {
-      pools: enrichedPools,
+      pools: enrichedPools,              // kept for back-compat; template uses flat/groups
       actors: actors.map(a => ({ id: a.id, name: a.name, img: a.img })),
-      isGM: game.user.isGM
+      isGM: game.user.isGM,
+      poolToolbar: toolbar,
+      poolGroups: groups,
+      poolUnassigned: unassigned,
+      poolFlat: flat,
+      poolsGrouped: groups != null
     };
   }
 
@@ -253,6 +339,38 @@ class MannaPoolApp extends Application {
     html.find(".create-pool").click(this._onCreatePool.bind(this));
     html.find(".add-manna").click(this._onAddManna.bind(this));
     html.find(".spend-manna").click(this._onSpendManna.bind(this));
+
+    // Pool-list toolbar
+    html.find(".mp-search").on("input", ev => {
+      this.poolSearch = ev.currentTarget.value;
+      this.render(false);
+    });
+    html.find(".mp-sort").on("change", ev => {
+      this.poolSort = ev.currentTarget.value;
+      this.render(false);
+    });
+    html.find(".mp-view").on("change", ev => {
+      this.poolViewMode = ev.currentTarget.value;
+      this.render(false);
+    });
+    html.find(".mp-squad-filter").on("change", ev => {
+      this.poolSquadFilter = ev.currentTarget.value;
+      this.render(false);
+    });
+    html.find(".mp-squad-group-header").on("click", ev => {
+      const id = ev.currentTarget.dataset.squadId;
+      if (!id) return;
+      if (this._collapsedSquads.has(id)) this._collapsedSquads.delete(id);
+      else this._collapsedSquads.add(id);
+      this.render(false);
+    });
+
+    // Live refresh when Far Field squads change.
+    if (!this._squadHookId) {
+      this._squadHookId = Hooks.on("farField.squadUpdated", () => {
+        if (this.rendered) this.render(false);
+      });
+    }
     html.find(".add-member").click(this._onAddMember.bind(this));
     html.find(".remove-member").click(this._onRemoveMember.bind(this));
     html.find(".delete-pool").click(this._onDeletePool.bind(this));
@@ -271,7 +389,7 @@ class MannaPoolApp extends Application {
       return;
     }
 
-    const actorOptions = actors.map(a => `<option value="${a.id}">${a.name}</option>`).join("");
+    const actorOptions = this._buildActorSelectOptions(actors);
 
     new Dialog({
       title: "Create Manna Pool",
@@ -389,7 +507,7 @@ class MannaPoolApp extends Application {
       return;
     }
 
-    const actorOptions = actors.map(a => `<option value="${a.id}">${a.name}</option>`).join("");
+    const actorOptions = this._buildActorSelectOptions(actors);
 
     new Dialog({
       title: "Add Member",
@@ -530,6 +648,44 @@ class MannaPoolApp extends Application {
       this.render(false);
     }
   }
+
+  async close(options) {
+    if (this._squadHookId) {
+      Hooks.off("farField.squadUpdated", this._squadHookId);
+      this._squadHookId = null;
+    }
+    return super.close(options);
+  }
+
+  /**
+   * Build <option>/<optgroup> markup for an actor picker, grouped by Far Field
+   * squad when the module is installed. Falls back to a flat list otherwise.
+   */
+  _buildActorSelectOptions(actors) {
+    const squadsApi = this._getFarFieldSquadsApi();
+    const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    const option = a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`;
+    if (!squadsApi) return actors.map(option).join("");
+
+    const squads = squadsApi.list();
+    const bySquad = new Map(squads.map(s => [s.id, { squad: s, members: [] }]));
+    const unassigned = [];
+    for (const a of actors) {
+      const sid = squadsApi.getActorSquadId(a.id);
+      if (sid && bySquad.has(sid)) bySquad.get(sid).members.push(a);
+      else unassigned.push(a);
+    }
+
+    const parts = [];
+    for (const { squad, members } of bySquad.values()) {
+      if (!members.length) continue;
+      parts.push(`<optgroup label="${esc(squad.name)}">${members.map(option).join("")}</optgroup>`);
+    }
+    if (unassigned.length) {
+      parts.push(`<optgroup label="Unassigned">${unassigned.map(option).join("")}</optgroup>`);
+    }
+    return parts.join("");
+  }
 }
 
 let mannaApp = null;
@@ -548,6 +704,12 @@ function openMannaApp() {
 Hooks.once("init", () => {
   console.log(`${MODULE_ID} | Initializing`);
   registerSettings();
+
+  // Register the pool-card partial so both the flat and squad-grouped pool
+  // layouts can reuse it without duplicating markup.
+  loadTemplates({
+    mannaPoolCard: `modules/${MODULE_ID}/templates/manna-pool-card.hbs`
+  });
 
   game.modules.get(MODULE_ID).api = {
     openMannaApp,

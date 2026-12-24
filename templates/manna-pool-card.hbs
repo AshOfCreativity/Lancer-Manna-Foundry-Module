@@ -1,0 +1,83 @@
+<div class="pool-card">
+  <div class="pool-header">
+    <h2>{{this.name}}</h2>
+    <span class="pool-balance">{{this.balance}} Manna</span>
+  </div>
+
+  <div class="pool-members">
+    <strong>Members:</strong>
+    <ul>
+      {{#each this.members}}
+        <li>
+          {{#with (lookup @root.actors @index)}}
+            {{this}}
+          {{else}}
+            {{this}}
+          {{/with}}
+          {{#unless (eq this ../owner)}}
+            <button type="button" class="remove-member" data-pool-id="{{../id}}" data-actor-id="{{this}}" title="Remove">
+              <i class="fas fa-times"></i>
+            </button>
+          {{/unless}}
+        </li>
+      {{/each}}
+    </ul>
+    <button type="button" class="add-member" data-pool-id="{{this.id}}">
+      <i class="fas fa-user-plus"></i> Add Member
+    </button>
+  </div>
+
+  <div class="pool-actions">
+    <button type="button" class="add-manna" data-pool-id="{{this.id}}">
+      <i class="fas fa-plus"></i> Add Manna
+    </button>
+    <button type="button" class="spend-manna" data-pool-id="{{this.id}}">
+      <i class="fas fa-minus"></i> Spend
+    </button>
+  </div>
+
+  <details class="pool-purchases">
+    <summary><i class="fas fa-shopping-cart"></i> Quick Purchases</summary>
+    <div class="purchase-grid">
+      <div class="purchase-section">
+        <h4>Basic System</h4>
+        <button type="button" class="buy-license" data-pool-id="{{this.id}}" {{#if (lt this.balance 1000)}}disabled{{/if}}>
+          <i class="fas fa-level-up-alt"></i> License Level (1000)
+        </button>
+      </div>
+      <div class="purchase-section">
+        <h4>Alternate System</h4>
+        <button type="button" class="buy-license-rank" data-pool-id="{{this.id}}" {{#if (lt this.balance 500)}}disabled{{/if}}>
+          <i class="fas fa-id-card"></i> License Rank (500)
+        </button>
+        <button type="button" class="buy-talent" data-pool-id="{{this.id}}" {{#if (lt this.balance 300)}}disabled{{/if}}>
+          <i class="fas fa-star"></i> Talent Rank (300)
+        </button>
+        <button type="button" class="buy-training" data-pool-id="{{this.id}}" {{#if (lt this.balance 200)}}disabled{{/if}}>
+          <i class="fas fa-dumbbell"></i> Training (200)
+        </button>
+      </div>
+    </div>
+  </details>
+
+  {{#if this.history.length}}
+    <details class="pool-history">
+      <summary>History</summary>
+      <ul>
+        {{#each this.history}}
+          <li class="{{this.type}}">
+            <span class="amount">{{#if (eq this.type "earn")}}+{{else}}-{{/if}}{{this.amount}}</span>
+            {{#if this.reason}}<span class="reason">{{this.reason}}</span>{{/if}}
+            <span class="meta">{{this.by}}</span>
+          </li>
+        {{/each}}
+      </ul>
+    </details>
+  {{/if}}
+
+  {{#if @root.isGM}}
+    <button type="button" class="delete-pool" data-pool-id="{{this.id}}">
+      <i class="fas fa-trash"></i> Delete
+    </button>
+  {{/if}}
+</div>

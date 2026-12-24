@@ -343,3 +343,94 @@
   padding: 2rem;
   color: #666;
 }
+
+/* ===== Manna v1.3 — pool toolbar + squad grouping ===== */
+
+.manna-pools .mp-toolbar {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px solid #2a2b31;
+  background: #141418;
+}
+
+.manna-pools .mp-search {
+  width: 100%;
+  background: #0e0f12;
+  color: #e4e4e8;
+  border: 1px solid #3a3b43;
+  border-radius: 3px;
+  padding: 4px 8px;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.manna-pools .mp-toolbar-row {
+  display: flex;
+  gap: 4px;
+}
+
+.manna-pools .mp-toolbar-row select {
+  flex: 1;
+  min-width: 0;
+  background: #1a1b20;
+  color: #e4e4e8;
+  border: 1px solid #3a3b43;
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.mp-squad-group {
+  margin: 6px 4px;
+  background: #16171b;
+  border: 1px solid #2a2b31;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.mp-squad-group-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+  border-left: 3px solid #f39c12;
+  background: #1c1d22;
+  font-size: 12px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.mp-squad-group-header:hover { background: #22242a; }
+
+.mp-squad-group-header i { font-size: 10px; color: #8a8c93; }
+
+.mp-squad-group-header .mp-squad-group-name { flex: 1; }
+
+.mp-squad-group-header .mp-squad-group-count {
+  background: #2a2b31;
+  color: #a0a2ab;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.mp-squad-group-header.mp-unassigned-header {
+  border-left-color: #5e606a;
+  color: #a0a2ab;
+  font-weight: 500;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.mp-squad-group-pools {
+  padding: 4px;
+  background: #141418;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

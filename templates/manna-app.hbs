@@ -6,95 +6,80 @@
     </button>
   </header>
 
+  <div class="mp-toolbar">
+    <input type="text" class="mp-search" placeholder="Search pools, owners, members…" value="{{poolToolbar.search}}" />
+    <div class="mp-toolbar-row">
+      <select class="mp-sort" title="Sort">
+        {{#each poolToolbar.sortOptions}}
+          <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+        {{/each}}
+      </select>
+      {{#if poolToolbar.squadsAvailable}}
+        <select class="mp-view" title="View">
+          {{#each poolToolbar.viewOptions}}
+            <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+        <select class="mp-squad-filter" title="Filter by squad">
+          {{#each poolToolbar.squadFilterOptions}}
+            <option value="{{this.value}}" {{#if this.selected}}selected{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+      {{/if}}
+    </div>
+  </div>
+
   <div class="pools-list">
-    {{#each pools}}
-      <div class="pool-card">
-        <div class="pool-header">
-          <h2>{{this.name}}</h2>
-          <span class="pool-balance">{{this.balance}} Manna</span>
-        </div>
+    {{#if poolsGrouped}}
 
-        <div class="pool-members">
-          <strong>Members:</strong>
-          <ul>
-            {{#each this.members}}
-              <li>
-                {{#with (lookup @root.actors @index)}}
-                  {{this}}
-                {{else}}
-                  {{this}}
-                {{/with}}
-                {{#unless (eq this ../owner)}}
-                  <button type="button" class="remove-member" data-pool-id="{{../id}}" data-actor-id="{{this}}" title="Remove">
-                    <i class="fas fa-times"></i>
-                  </button>
-                {{/unless}}
-              </li>
-            {{/each}}
-          </ul>
-          <button type="button" class="add-member" data-pool-id="{{this.id}}">
-            <i class="fas fa-user-plus"></i> Add Member
-          </button>
-        </div>
-
-        <div class="pool-actions">
-          <button type="button" class="add-manna" data-pool-id="{{this.id}}">
-            <i class="fas fa-plus"></i> Add Manna
-          </button>
-          <button type="button" class="spend-manna" data-pool-id="{{this.id}}">
-            <i class="fas fa-minus"></i> Spend
-          </button>
-        </div>
-
-        <details class="pool-purchases">
-          <summary><i class="fas fa-shopping-cart"></i> Quick Purchases</summary>
-          <div class="purchase-grid">
-            <div class="purchase-section">
-              <h4>Basic System</h4>
-              <button type="button" class="buy-license" data-pool-id="{{this.id}}" {{#if (lt this.balance 1000)}}disabled{{/if}}>
-                <i class="fas fa-level-up-alt"></i> License Level (1000)
-              </button>
-            </div>
-            <div class="purchase-section">
-              <h4>Alternate System</h4>
-              <button type="button" class="buy-license-rank" data-pool-id="{{this.id}}" {{#if (lt this.balance 500)}}disabled{{/if}}>
-                <i class="fas fa-id-card"></i> License Rank (500)
-              </button>
-              <button type="button" class="buy-talent" data-pool-id="{{this.id}}" {{#if (lt this.balance 300)}}disabled{{/if}}>
-                <i class="fas fa-star"></i> Talent Rank (300)
-              </button>
-              <button type="button" class="buy-training" data-pool-id="{{this.id}}" {{#if (lt this.balance 200)}}disabled{{/if}}>
-                <i class="fas fa-dumbbell"></i> Training (200)
-              </button>
-            </div>
+      {{#each poolGroups as |g|}}
+        <div class="mp-squad-group {{#if g.collapsed}}mp-collapsed{{/if}}">
+          <div class="mp-squad-group-header" data-squad-id="{{g.squad.id}}" style="border-left-color: {{g.squad.color}};">
+            <i class="fas {{#if g.collapsed}}fa-chevron-right{{else}}fa-chevron-down{{/if}}"></i>
+            <span class="mp-squad-group-name">{{g.squad.name}}</span>
+            <span class="mp-squad-group-count">{{g.pools.length}}</span>
           </div>
-        </details>
-
-        {{#if this.history.length}}
-          <details class="pool-history">
-            <summary>History</summary>
-            <ul>
-              {{#each this.history}}
-                <li class="{{this.type}}">
-                  <span class="amount">{{#if (eq this.type "earn")}}+{{else}}-{{/if}}{{this.amount}}</span>
-                  {{#if this.reason}}<span class="reason">{{this.reason}}</span>{{/if}}
-                  <span class="meta">{{this.by}}</span>
-                </li>
+          {{#unless g.collapsed}}
+            <div class="mp-squad-group-pools">
+              {{#each g.pools}}
+                {{> mannaPoolCard this }}
               {{/each}}
-            </ul>
-          </details>
-        {{/if}}
+            </div>
+          {{/unless}}
+        </div>
+      {{/each}}
 
-        {{#if @root.isGM}}
-          <button type="button" class="delete-pool" data-pool-id="{{this.id}}">
-            <i class="fas fa-trash"></i> Delete
-          </button>
-        {{/if}}
-      </div>
+      {{#if poolUnassigned.length}}
+        <div class="mp-squad-group">
+          <div class="mp-squad-group-header mp-unassigned-header">
+            <i class="fas fa-user-slash"></i>
+            <span class="mp-squad-group-name">Unassigned</span>
+            <span class="mp-squad-group-count">{{poolUnassigned.length}}</span>
+          </div>
+          <div class="mp-squad-group-pools">
+            {{#each poolUnassigned}}
+              {{> mannaPoolCard this }}
+            {{/each}}
+          </div>
+        </div>
+      {{/if}}
+
+      {{#unless poolGroups.length}}
+        {{#unless poolUnassigned.length}}
+          <div class="no-pools"><p>No matches.</p></div>
+        {{/unless}}
+      {{/unless}}
+
     {{else}}
-      <div class="no-pools">
-        <p>No manna pools yet. Create one to get started.</p>
-      </div>
-    {{/each}}
+
+      {{#each poolFlat}}
+        {{> mannaPoolCard this }}
+      {{else}}
+        <div class="no-pools">
+          <p>{{#if poolToolbar.search}}No matches.{{else}}No manna pools yet. Create one to get started.{{/if}}</p>
+        </div>
+      {{/each}}
+
+    {{/if}}
   </div>
 </div>

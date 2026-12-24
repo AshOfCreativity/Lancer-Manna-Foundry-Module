@@ -2,7 +2,7 @@
   "id": "Lancer-Manna-Foundry-Module-main",
   "title": "LANCER Manna",
   "description": "Manna currency system from The Long Rim. Track shared manna pools for pilots and characters.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "compatibility": {
     "minimum": "11",
     "verified": "12"
